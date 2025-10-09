@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.android.volley.toolbox.ImageRequest
 import com.google.gson.Gson
 import ph.edu.comteq.thealphshotels.ui.theme.ThealphshotelsTheme
 
@@ -63,7 +62,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-
 data class Hotel(
     val hotel_name: String,
     val hotel_cover_image: String,
@@ -76,7 +74,6 @@ fun Homepage(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var hotels by remember { mutableStateOf(emptyList<Hotel>()) }
     var searchText by remember { mutableStateOf("") }
-    var searchQuery by remember { mutableStateOf("") }
 
     // Load json data
     LaunchedEffect(Unit) {
@@ -127,8 +124,8 @@ fun Homepage(modifier: Modifier = Modifier) {
 
         // Search box
         OutlinedTextField(
-            value = searchQuery,
-            onValueChange = {searchQuery},
+            value = searchText,
+            onValueChange = { searchText = it },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 10.dp, vertical = 8.dp),
