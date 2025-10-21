@@ -10,7 +10,10 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Thealphshotels">
+        android:theme="@style/Theme.Thealphshotels"
+        tools:targetApi="31">
+
+        <!-- 🏠 MAIN SCREEN -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -18,10 +21,24 @@
             android:theme="@style/Theme.Thealphshotels">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 🧾 HOTEL DETAILS SCREEN -->
+        <activity
+            android:name=".HotelDetailsActivity"
+            android:exported="false"
+            android:label="Hotel Details"
+            android:theme="@style/Theme.Thealphshotels" />
+
+        <!-- 👤 ABOUT / ACCOUNT SCREEN -->
+        <activity
+            android:name=".AboutActivity"
+            android:exported="false"
+            android:label="About Developer"
+            android:theme="@style/Theme.Thealphshotels" />
+
     </application>
 
 </manifest>

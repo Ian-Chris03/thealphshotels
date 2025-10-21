@@ -1,34 +1,21 @@
 package ph.edu.comteq.thealphshotels
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material3.Card
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,7 +25,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -46,115 +32,144 @@ import coil.request.ImageRequest
 import com.google.gson.Gson
 import ph.edu.comteq.thealphshotels.ui.theme.ThealphshotelsTheme
 
+// -------------------------
+// Data Class
+// -------------------------
+data class Hotel(
+    val hotel_id: Int,
+    val hotel_name: String,
+    val hotel_rating: Double,
+    val hotel_to_ski_distance: Double,
+    val hotel_cover_image: String
+)
+
+// -------------------------
+// Main Activity
+// -------------------------
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             ThealphshotelsTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Homepage(
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                Surface(color = Color(0xFFF8F8F8)) {
+                    Homepage()
                 }
             }
         }
     }
 }
 
-data class Hotel(
-    val hotel_name: String,
-    val hotel_cover_image: String,
-    val hotel_to_ski_distance: Double,
-    val hotel_star_rating: Int
-)
-
+// -------------------------
+// Home Page Layout
+// -------------------------
 @Composable
-fun Homepage(modifier: Modifier = Modifier) {
+fun Homepage() {
     val context = LocalContext.current
     var hotels by remember { mutableStateOf(emptyList<Hotel>()) }
     var searchText by remember { mutableStateOf("") }
 
-    // Load json data
+    // Load hotels.json
     LaunchedEffect(Unit) {
         try {
-            val json = context.assets.open("hotels.json")
-                .bufferedReader()
-                .use { it.readText() }
-            val gson = Gson()
-            val hotelArray = gson.fromJson(json, Array<Hotel>::class.java)
-            hotels = hotelArray.toList()
+            val json = context.assets.open("hotels.json").bufferedReader().use { it.readText() }
+            hotels = Gson().fromJson(json, Array<Hotel>::class.java).toList()
         } catch (e: Exception) {
             e.printStackTrace()
         }
     }
 
-    // Main container
+    val filteredHotels = hotels.filter {
+        it.hotel_name.contains(searchText, ignoreCase = true)
+    }
+
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
+            .background(Color(0xFFF5F6FA))
             .padding(16.dp)
     ) {
-        // Header
+        // ---------- Header ----------
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            // Left side: title
-            Text(
-                text = "The Alp's Hotels",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Image(
-                painter = painterResource(id = R.drawable.france_national_flag),
-                contentDescription = "France Flag",
-                modifier = Modifier.size(45.dp)
-            )
-            // Right side: user icon
-            Spacer(modifier = Modifier.width(90.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Alps Hotel",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Black
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Image(
+                    painter = painterResource(id = R.drawable.france_national_flag),
+                    contentDescription = "France Flag",
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+
             Icon(
                 imageVector = Icons.Outlined.Person,
-                contentDescription = "User Icon",
-                modifier = Modifier.size(45.dp)
+                contentDescription = "Account",
+                modifier = Modifier
+                    .size(32.dp)
+                    .clickable {
+                        val intent = Intent(context, AboutActivity::class.java)
+                        context.startActivity(intent)
+                    }
             )
         }
 
-        // Search box
+        // ---------- Search Bar ----------
         OutlinedTextField(
             value = searchText,
             onValueChange = { searchText = it },
+            placeholder = { Text("Search...") },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            placeholder = { Text("Search...") },
+                .padding(vertical = 8.dp),
             singleLine = true
         )
 
-        // Hotel list
+        // ---------- Hotel List ----------
         LazyColumn(
             modifier = Modifier.fillMaxSize()
         ) {
-            items(hotels) { hotel ->
+            items(filteredHotels) { hotel ->
                 HotelCard(hotel)
             }
         }
     }
 }
 
+// -------------------------
+// Hotel Card
+// -------------------------
 @Composable
 fun HotelCard(hotel: Hotel) {
+    val context = LocalContext.current
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(vertical = 8.dp)
+            .clickable {
+                val intent = Intent(context, HotelDetailsActivity::class.java)
+                intent.putExtra("hotel_id", hotel.hotel_id)
+                context.startActivity(intent)
+            },
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFEFF1F5)),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Hotel Image
@@ -166,46 +181,39 @@ fun HotelCard(hotel: Hotel) {
                 contentDescription = hotel.hotel_name,
                 placeholder = painterResource(R.drawable.ic_launcher_background),
                 modifier = Modifier
-                    .size(120.dp)
+                    .size(90.dp)
                     .clip(RoundedCornerShape(8.dp)),
                 contentScale = ContentScale.Crop
             )
-            // Hotel info
+
+            // Hotel Details
             Column(
                 modifier = Modifier
+                    .padding(start = 12.dp)
                     .weight(1f)
-                    .padding(horizontal = 13.dp)
             ) {
                 Text(
                     text = hotel.hotel_name,
-                    fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = Color(0xFF1C1C1C),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "★".repeat(hotel.hotel_star_rating),
-                        fontSize = 16.sp,
-                        color = Color(0xFFFFD700)
-                    )
-                }
+
                 Text(
-                    text = "${hotel.hotel_to_ski_distance} km from Alp's ski lift",
+                    text = "${hotel.hotel_rating} ★★★★★".take(8),
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF1C1C1C),
+                    fontSize = 15.sp
+                )
+
+                Text(
+                    text = "${hotel.hotel_to_ski_distance} km to ski lift",
                     fontSize = 14.sp,
                     color = Color.Gray
                 )
             }
         }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun HomepagePreview() {
-    ThealphshotelsTheme {
-        Homepage()
     }
 }
