@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.android.volley.toolbox.ImageRequest
 import com.google.gson.Gson
 import ph.edu.comteq.thealphshotels.ui.theme.ThealphshotelsTheme
 
@@ -216,4 +217,15 @@ fun HotelCard(hotel: Hotel) {
             }
         }
     }
+}
+
+@Composable
+fun AsyncImage(
+    model: build,
+    contentDescription: String,
+    placeholder: Painter,
+    modifier: Modifier,
+    contentScale: ContentScale
+) {
+    TODO("Not yet implemented")
 }
