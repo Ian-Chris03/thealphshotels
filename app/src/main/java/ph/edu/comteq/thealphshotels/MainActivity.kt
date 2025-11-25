@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +43,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.google.gson.Gson
@@ -52,25 +58,75 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             ThealphshotelsTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Homepage(
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+                AppNavigation()
             }
         }
     }
 }
 
-data class Hotel(
-    val hotel_name: String,
-    val hotel_cover_image: String,
-    val hotel_to_ski_distance: Double,
-    val hotel_star_rating: Int
-)
+@Composable
+fun AppNavigation() {
+    val navController = rememberNavController()
+    val bookings = remember { mutableStateOf(listOf<Booking>()) }
+    
+    NavHost(
+        navController = navController,
+        startDestination = "homepage"
+    ) {
+        composable("homepage") {
+            Homepage(
+                onHotelClick = { hotel ->
+                    navController.navigate("hotel_detail/${hotel.hotel_id}/${hotel.hotel_name}")
+                },
+                onMyBookingsClick = {
+                    navController.navigate("my_bookings")
+                }
+            )
+        }
+        composable("hotel_detail/{hotelId}/{hotelName}") { backStackEntry ->
+            val hotelId = backStackEntry.arguments?.getString("hotelId")?.toIntOrNull() ?: 0
+            val hotelName = backStackEntry.arguments?.getString("hotelName") ?: ""
+            HotelDetailScreen(
+                hotelId = hotelId,
+                hotelName = hotelName,
+                onBackClick = { navController.popBackStack() },
+                onRoomClick = { room, hotelDetail ->
+                    navController.navigate("booking_confirm/${hotelId}/${room.room_id}")
+                }
+            )
+        }
+        composable("booking_confirm/{hotelId}/{roomId}") { backStackEntry ->
+            val hotelId = backStackEntry.arguments?.getString("hotelId")?.toIntOrNull() ?: 0
+            val roomId = backStackEntry.arguments?.getString("roomId")?.toIntOrNull() ?: 0
+            BookingConfirmWrapper(
+                hotelId = hotelId,
+                roomId = roomId,
+                navController = navController,
+                onBookingConfirmed = { booking ->
+                    bookings.value = bookings.value + booking
+                    // Navigate to My Bookings after successful booking
+                    navController.navigate("my_bookings") {
+                        // Clear back stack so user can't go back to booking confirm
+                        popUpTo("homepage") { inclusive = false }
+                    }
+                }
+            )
+        }
+        composable("my_bookings") {
+            MyBookingsScreen(
+                bookings = bookings.value,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+    }
+}
 
 @Composable
-fun Homepage(modifier: Modifier = Modifier) {
+fun Homepage(
+    modifier: Modifier = Modifier,
+    onHotelClick: (Hotel) -> Unit = {},
+    onMyBookingsClick: () -> Unit = {}
+) {
     val context = LocalContext.current
     var hotels by remember { mutableStateOf(emptyList<Hotel>()) }
     var searchText by remember { mutableStateOf("") }
@@ -118,7 +174,9 @@ fun Homepage(modifier: Modifier = Modifier) {
             Icon(
                 imageVector = Icons.Outlined.Person,
                 contentDescription = "User Icon",
-                modifier = Modifier.size(45.dp)
+                modifier = Modifier
+                    .size(45.dp)
+                    .clickable(onClick = onMyBookingsClick)
             )
         }
 
@@ -138,18 +196,25 @@ fun Homepage(modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxSize()
         ) {
             items(hotels) { hotel ->
-                HotelCard(hotel)
+                HotelCard(
+                    hotel = hotel,
+                    onClick = { onHotelClick(hotel) }
+                )
             }
         }
     }
 }
 
 @Composable
-fun HotelCard(hotel: Hotel) {
+fun HotelCard(
+    hotel: Hotel,
+    onClick: () -> Unit = {}
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
+            .clickable(onClick = onClick)
     ) {
         Row(
             modifier = Modifier
@@ -187,7 +252,7 @@ fun HotelCard(hotel: Hotel) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "★".repeat(hotel.hotel_star_rating),
+                        text = "★".repeat(hotel.hotel_rating.toInt()),
                         fontSize = 16.sp,
                         color = Color(0xFFFFD700)
                     )
